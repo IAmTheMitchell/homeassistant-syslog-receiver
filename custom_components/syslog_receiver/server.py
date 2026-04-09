@@ -237,7 +237,7 @@ class SyslogServer:
             _LOGGER.info("Received %s", event_data)
 
         # Notify all registered sensors to update their state with the latest message
-        for sensor in self.sensors:
+        for sensor in tuple(self.sensors):
             sensor.async_schedule_update_ha_state()
 
     async def handle_tcp(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):

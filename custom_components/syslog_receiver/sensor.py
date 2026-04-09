@@ -40,3 +40,7 @@ class SyslogSensor(SensorEntity):
 
     async def async_added_to_hass(self):
         self.server.sensors.append(self)
+
+    async def async_will_remove_from_hass(self):
+        if self in self.server.sensors:
+            self.server.sensors.remove(self)
