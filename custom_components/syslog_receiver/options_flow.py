@@ -54,11 +54,21 @@ class SyslogOptionsFlowHandler(config_entries.OptionsFlow):
                 vol.Optional(
                     "event_filter_regex",
                     default=data.get("event_filter_regex", DEFAULT_EVENT_FILTER_REGEX),
-                ): validate_event_filter_regex,
+                ): cv.string,
                 vol.Optional("encoding", default=saved_encoding): vol.In(encoding_list),
             }
         )
         if user_input is not None:
+            try:
+                user_input["event_filter_regex"] = validate_event_filter_regex(
+                    user_input.get("event_filter_regex", "")
+                )
+            except vol.Invalid:
+                return self.async_show_form(
+                    step_id="init",
+                    data_schema=schema,
+                    errors={"event_filter_regex": "invalid_event_filter_regex"},
+                )
             # Check if user selected "Other…" and trigger custom step
             if user_input.get("encoding") == "Other…":
                 self._temp_user_input = user_input

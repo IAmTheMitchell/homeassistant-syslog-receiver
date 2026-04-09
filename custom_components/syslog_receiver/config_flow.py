@@ -45,7 +45,7 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
         vol.Required("min_severity", default=DEFAULT_MIN_SEVERITY): vol.In(tuple(MIN_SEVERITY_LEVELS.keys())),
         vol.Required("enable_sensors", default=False): bool,
         vol.Required("log_messages_to_ha", default=DEFAULT_LOG_MESSAGES_TO_HA): bool,
-        vol.Optional("event_filter_regex", default=DEFAULT_EVENT_FILTER_REGEX): validate_event_filter_regex,
+        vol.Optional("event_filter_regex", default=DEFAULT_EVENT_FILTER_REGEX): cv.string,
         vol.Optional("encoding", default=DEFAULT_ENCODING): vol.In(COMMON_ENCODINGS),
     }
 )
@@ -60,6 +60,19 @@ class SyslogConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         errors = {}
         if user_input is not None:
+            try:
+                user_input["event_filter_regex"] = validate_event_filter_regex(
+                    user_input.get("event_filter_regex", "")
+                )
+            except vol.Invalid:
+                errors["event_filter_regex"] = "invalid_event_filter_regex"
+
+            if errors:
+                return self.async_show_form(
+                    step_id="user",
+                    data_schema=self._build_user_schema(user_input),
+                    errors=errors,
+                )
             if user_input.get("encoding") == "Other…":
                 self._temp_user_input = user_input  # stash for next step
                 return await self.async_step_custom_encoding()
@@ -69,8 +82,41 @@ class SyslogConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
         return self.async_show_form(
             step_id="user",
-            data_schema=STEP_USER_DATA_SCHEMA,
+            data_schema=self._build_user_schema(),
             errors=errors
+        )
+
+    def _build_user_schema(self, user_input=None):
+        """Build the config form schema with optional user-provided defaults."""
+        user_input = user_input or {}
+        return vol.Schema(
+            {
+                vol.Required("instance_name", default=user_input.get("instance_name", DEFAULT_INSTANCE_NAME)): str,
+                vol.Required("host", default=user_input.get("host", DEFAULT_HOST)): str,
+                vol.Required("port", default=user_input.get("port", DEFAULT_PORT)): int,
+                vol.Required("protocol", default=user_input.get("protocol", DEFAULT_PROTOCOL)): vol.In(("UDP", "TCP")),
+                vol.Required("use_tls", default=user_input.get("use_tls", DEFAULT_USE_TLS)): bool,
+                vol.Optional("certfile", default=user_input.get("certfile", DEFAULT_CERTFILE)): cv.string,
+                vol.Optional("keyfile", default=user_input.get("keyfile", DEFAULT_KEYFILE)): cv.string,
+                vol.Required("allowed_ips", default=user_input.get("allowed_ips", DEFAULT_ALLOWED_IPS)): str,
+                vol.Required(
+                    "min_severity",
+                    default=user_input.get("min_severity", DEFAULT_MIN_SEVERITY),
+                ): vol.In(tuple(MIN_SEVERITY_LEVELS.keys())),
+                vol.Required("enable_sensors", default=user_input.get("enable_sensors", False)): bool,
+                vol.Required(
+                    "log_messages_to_ha",
+                    default=user_input.get("log_messages_to_ha", DEFAULT_LOG_MESSAGES_TO_HA),
+                ): bool,
+                vol.Optional(
+                    "event_filter_regex",
+                    default=user_input.get("event_filter_regex", DEFAULT_EVENT_FILTER_REGEX),
+                ): cv.string,
+                vol.Optional(
+                    "encoding",
+                    default=user_input.get("encoding", DEFAULT_ENCODING),
+                ): vol.In(COMMON_ENCODINGS),
+            }
         )
 
     async def async_step_custom_encoding(self, user_input=None):

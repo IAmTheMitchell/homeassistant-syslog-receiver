@@ -1,6 +1,9 @@
 {
     "title": "Syslog Receiver",
     "config": {
+      "error": {
+        "invalid_event_filter_regex": "The event regex is not valid."
+      },
       "step": {
         "user": {
           "title": "Configure Syslog Receiver",
@@ -23,6 +26,9 @@
       }
     },
     "options": {
+      "error": {
+        "invalid_event_filter_regex": "The event regex is not valid."
+      },
       "step": {
         "init": {
           "title": "Syslog Receiver Options",
