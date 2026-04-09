@@ -1,4 +1,5 @@
 import voluptuous as vol
+import re
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
@@ -14,10 +15,22 @@ from .const import (
     DEFAULT_CERTFILE,
     DEFAULT_KEYFILE,
     DEFAULT_LOG_MESSAGES_TO_HA,
+    DEFAULT_EVENT_FILTER_REGEX,
     MIN_SEVERITY_LEVELS,
     DEFAULT_ENCODING,
     COMMON_ENCODINGS,
 )
+
+
+def validate_event_filter_regex(value: str) -> str:
+    """Validate that the event filter regex compiles."""
+    if not value:
+        return ""
+    try:
+        re.compile(value)
+    except re.error as err:
+        raise vol.Invalid(f"Invalid regex: {err}") from err
+    return value
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
@@ -32,6 +45,7 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
         vol.Required("min_severity", default=DEFAULT_MIN_SEVERITY): vol.In(tuple(MIN_SEVERITY_LEVELS.keys())),
         vol.Required("enable_sensors", default=False): bool,
         vol.Required("log_messages_to_ha", default=DEFAULT_LOG_MESSAGES_TO_HA): bool,
+        vol.Optional("event_filter_regex", default=DEFAULT_EVENT_FILTER_REGEX): validate_event_filter_regex,
         vol.Optional("encoding", default=DEFAULT_ENCODING): vol.In(COMMON_ENCODINGS),
     }
 )

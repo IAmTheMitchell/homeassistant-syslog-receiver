@@ -46,6 +46,7 @@ This is a custom integration for Home Assistant which listens for incoming syslo
    - **Minimum Severity**: Syslog priority threshold
    - **Enable Sensors**: Create a sensor entity for last message
    - **Log Accepted Messages To Home Assistant**: When enabled, accepted syslog payloads are copied into the Home Assistant log. New entries default to `False`.
+   - **Regex To Emit Events**: Optional regular expression. When set, only matching syslog payloads emit `syslog_receiver_message` events.
 4. Save to start the syslog listener.
 
 ## 🔤 Configurable Encoding Support

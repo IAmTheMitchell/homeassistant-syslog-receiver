@@ -1,6 +1,7 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import config_validation as cv
+from .config_flow import validate_event_filter_regex
 from .const import (
     DEFAULT_HOST,
     DEFAULT_PORT,
@@ -11,6 +12,7 @@ from .const import (
     DEFAULT_INSTANCE_NAME,
     DEFAULT_CERTFILE,
     DEFAULT_KEYFILE,
+    DEFAULT_EVENT_FILTER_REGEX,
     MIN_SEVERITY_LEVELS,
     DEFAULT_ENCODING,
     COMMON_ENCODINGS,
@@ -49,6 +51,10 @@ class SyslogOptionsFlowHandler(config_entries.OptionsFlow):
                     # Preserve legacy behavior for existing entries that predate this option.
                     default=data.get("log_messages_to_ha", True),
                 ): bool,
+                vol.Optional(
+                    "event_filter_regex",
+                    default=data.get("event_filter_regex", DEFAULT_EVENT_FILTER_REGEX),
+                ): validate_event_filter_regex,
                 vol.Optional("encoding", default=saved_encoding): vol.In(encoding_list),
             }
         )

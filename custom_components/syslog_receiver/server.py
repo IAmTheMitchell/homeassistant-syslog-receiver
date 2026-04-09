@@ -1,8 +1,8 @@
 import asyncio
-import ssl
 import logging
 import re
 import socket
+import ssl
 from .const import DOMAIN, MIN_SEVERITY_LEVELS
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,6 +34,7 @@ class SyslogServer:
 
         # Prepare SSL context if TLS is enabled
         self.ssl_context = None
+        self.event_filter_pattern = self.__compile_event_filter_regex()
         if self.__get_option("use_tls"):
             self.ssl_context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
             cert = self.__get_option("certfile")
@@ -47,7 +48,18 @@ class SyslogServer:
     def __get_option(self, key: str, default=None):
         """Helper to fetch option override or fallback to config."""
         return self.options.get(key, self.config.get(key, default))
-        
+
+    def __compile_event_filter_regex(self):
+        """Compile the event filter regex once during startup."""
+        pattern = self.__get_option("event_filter_regex", "")
+        if not pattern:
+            return None
+        try:
+            return re.compile(pattern)
+        except re.error as err:
+            _LOGGER.error("Invalid event filter regex '%s': %s", pattern, err)
+            raise ValueError(f"Invalid event filter regex: {err}") from err
+
     async def start(self):
         """Start the syslog listener(s) for UDP or TCP (optionally with TLS)."""
         host = self.__get_option("host", "")
@@ -230,11 +242,19 @@ class SyslogServer:
         self.last_source = src_ip
         self.last_severity = severity
 
-        # Fire event on Home Assistant event bus
-        event_data = {"message": body, "source_ip": src_ip, "severity": severity}
-        self.hass.bus.async_fire(f"{DOMAIN}_message", event_data)
+        should_emit_event = True
+        if self.event_filter_pattern and not self.event_filter_pattern.search(body):
+            should_emit_event = False
+
+        if should_emit_event:
+            # Fire event on Home Assistant event bus
+            event_data = {"message": body, "source_ip": src_ip, "severity": severity}
+            self.hass.bus.async_fire(f"{DOMAIN}_message", event_data)
         if self.__get_option("log_messages_to_ha", True):
-            _LOGGER.info("Received %s", event_data)
+            _LOGGER.info(
+                "Received %s",
+                {"message": body, "source_ip": src_ip, "severity": severity},
+            )
 
         # Notify all registered sensors to update their state with the latest message
         for sensor in tuple(self.sensors):

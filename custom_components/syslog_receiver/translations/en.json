@@ -16,7 +16,8 @@
             "allowed_ips": "Allowed IPs (comma-separated)",
             "min_severity": "Minimum Severity",
             "enable_sensors": "Enable Sensor Entity",
-            "log_messages_to_ha": "Log Accepted Messages To Home Assistant"
+            "log_messages_to_ha": "Log Accepted Messages To Home Assistant",
+            "event_filter_regex": "Regex To Emit Events"
           }
         }
       }
@@ -37,7 +38,8 @@
             "allowed_ips": "Allowed IPs (comma-separated)",
             "min_severity": "Minimum Severity",
             "enable_sensors": "Enable Sensor Entity",
-            "log_messages_to_ha": "Log Accepted Messages To Home Assistant"
+            "log_messages_to_ha": "Log Accepted Messages To Home Assistant",
+            "event_filter_regex": "Regex To Emit Events"
           }
         }
       }
