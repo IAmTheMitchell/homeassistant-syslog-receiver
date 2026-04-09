@@ -7,6 +7,12 @@ from .const import DOMAIN, MIN_SEVERITY_LEVELS
 
 _LOGGER = logging.getLogger(__name__)
 
+TCP_BACKLOG = 32
+TCP_CLIENT_LIMIT = 32
+TCP_IDLE_TIMEOUT = 30
+TCP_READ_LIMIT = 65536
+TCP_TLS_HANDSHAKE_TIMEOUT = 30
+
 class SyslogServer:
     """Syslog server for receiving, filtering, and dispatching syslog messages over UDP or TCP."""
 
@@ -18,6 +24,7 @@ class SyslogServer:
 
         self.transports = []  # Active UDP socket transports
         self.servers = []     # Active TCP server instances
+        self.active_tcp_clients = 0
 
         # For sensor entity support
         self.sensors = []
@@ -140,7 +147,10 @@ class SyslogServer:
                     server = await asyncio.start_server(
                         self.handle_tcp,
                         sock=sock,
-                        ssl=use_ssl
+                        ssl=use_ssl,
+                        backlog=TCP_BACKLOG,
+                        limit=TCP_READ_LIMIT,
+                        ssl_handshake_timeout=TCP_TLS_HANDSHAKE_TIMEOUT if use_ssl else None,
                     )
                     self.servers.append(server)
                     _LOGGER.debug(
@@ -233,14 +243,55 @@ class SyslogServer:
     async def handle_tcp(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         """Handle a TCP client: receive lines and pass to process_message()."""
         addr = writer.get_extra_info("peername")
+        client_label = addr if addr is not None else "unknown"
+        if self.active_tcp_clients >= TCP_CLIENT_LIMIT:
+            _LOGGER.warning(
+                "Rejecting TCP client %s: client limit reached (%s)",
+                client_label,
+                TCP_CLIENT_LIMIT,
+            )
+            writer.close()
+            try:
+                await writer.wait_closed()
+            except Exception:
+                pass
+            return
+
+        self.active_tcp_clients += 1
         try:
-            while data := await reader.readline():
+            while True:
+                try:
+                    data = await asyncio.wait_for(
+                        reader.readline(),
+                        timeout=TCP_IDLE_TIMEOUT,
+                    )
+                except asyncio.TimeoutError:
+                    _LOGGER.warning(
+                        "Closing idle TCP client %s after %s seconds",
+                        client_label,
+                        TCP_IDLE_TIMEOUT,
+                    )
+                    break
+                except ValueError:
+                    _LOGGER.warning(
+                        "Closing TCP client %s after line exceeded %s bytes",
+                        client_label,
+                        TCP_READ_LIMIT,
+                    )
+                    break
+
+                if not data:
+                    break
                 self.process_message(data, addr)
         except Exception:
             _LOGGER.exception("TCP error from %s", addr)
         finally:
+            self.active_tcp_clients -= 1
             writer.close()
-            await writer.wait_closed()
+            try:
+                await writer.wait_closed()
+            except Exception:
+                pass
 
 class SyslogUDPProtocol(asyncio.DatagramProtocol):
     """UDP protocol implementation for asyncio loop."""
