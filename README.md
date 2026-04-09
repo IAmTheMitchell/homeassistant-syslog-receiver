@@ -45,6 +45,7 @@ This is a custom integration for Home Assistant which listens for incoming syslo
    - **Allowed IPs**: Comma-separated list of source IPs to accept (e.g., IPv4: `10.10.10.2,10.10.10.3,10.10.10.10`, IPv6: `fe80::1, 2001:db8::42`)
    - **Minimum Severity**: Syslog priority threshold
    - **Enable Sensors**: Create a sensor entity for last message
+   - **Log Accepted Messages To Home Assistant**: When enabled, accepted syslog payloads are copied into the Home Assistant log. New entries default to `False`.
 4. Save to start the syslog listener.
 
 ## 🔤 Configurable Encoding Support

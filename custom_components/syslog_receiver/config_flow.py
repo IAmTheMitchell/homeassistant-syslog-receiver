@@ -13,6 +13,7 @@ from .const import (
     DEFAULT_INSTANCE_NAME,
     DEFAULT_CERTFILE,
     DEFAULT_KEYFILE,
+    DEFAULT_LOG_MESSAGES_TO_HA,
     MIN_SEVERITY_LEVELS,
     DEFAULT_ENCODING,
     COMMON_ENCODINGS,
@@ -30,6 +31,7 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
         vol.Required("allowed_ips", default=DEFAULT_ALLOWED_IPS): str,
         vol.Required("min_severity", default=DEFAULT_MIN_SEVERITY): vol.In(tuple(MIN_SEVERITY_LEVELS.keys())),
         vol.Required("enable_sensors", default=False): bool,
+        vol.Required("log_messages_to_ha", default=DEFAULT_LOG_MESSAGES_TO_HA): bool,
         vol.Optional("encoding", default=DEFAULT_ENCODING): vol.In(COMMON_ENCODINGS),
     }
 )

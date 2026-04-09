@@ -223,7 +223,8 @@ class SyslogServer:
         # Fire event on Home Assistant event bus
         event_data = {"message": body, "source_ip": src_ip, "severity": severity}
         self.hass.bus.async_fire(f"{DOMAIN}_message", event_data)
-        _LOGGER.info("Received %s", event_data)
+        if self.__get_option("log_messages_to_ha", True):
+            _LOGGER.info("Received %s", event_data)
 
         # Notify all registered sensors to update their state with the latest message
         for sensor in self.sensors:

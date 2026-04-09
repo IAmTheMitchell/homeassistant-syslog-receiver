@@ -44,6 +44,11 @@ class SyslogOptionsFlowHandler(config_entries.OptionsFlow):
                 vol.Required("allowed_ips", default=data.get("allowed_ips", DEFAULT_ALLOWED_IPS)): str,
                 vol.Required("min_severity", default=data.get("min_severity", DEFAULT_MIN_SEVERITY)): vol.In(tuple(MIN_SEVERITY_LEVELS.keys())),
                 vol.Required("enable_sensors", default=data.get("enable_sensors", False)): bool,
+                vol.Required(
+                    "log_messages_to_ha",
+                    # Preserve legacy behavior for existing entries that predate this option.
+                    default=data.get("log_messages_to_ha", True),
+                ): bool,
                 vol.Optional("encoding", default=saved_encoding): vol.In(encoding_list),
             }
         )
